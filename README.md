@@ -87,7 +87,7 @@ Run the headless test suite:
 nvim --headless -u NONE -l tests/run.lua
 nvim --headless -u NONE -l tests/opener_paths.lua
 nvim --headless -u NONE -l tests/open.lua
-nvim --headless -u NONE -l tests/opener_paths.lua
+nvim --headless -u NONE -l tests/build_command.lua
 ```
 
 The tests cover opener detection, executable path validation, command building, command registration, and visual-mode keymap setup.
