@@ -90,7 +90,7 @@ nvim --headless -u NONE -l tests/open.lua
 nvim --headless -u NONE -l tests/build_command.lua
 ```
 
-The tests cover opener detection, executable path validation, command building, command registration, and visual-mode keymap setup.
+The tests cover opener detection, executable path validation, command building, command registration, cursor and visual command execution, and visual-mode keymap setup.
 The executable path tests require a POSIX system.
 
 ## License
