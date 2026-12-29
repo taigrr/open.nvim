@@ -22,6 +22,20 @@ assert_equal(
   "https://example.com/path",
   "clean_word strips wrappers"
 )
+for _, target in ipairs({
+  "https://en.wikipedia.org/wiki/Function_(mathematics)",
+  "https://example.com/a(b(c))",
+  "~/notes (draft)",
+}) do
+  assert_equal(private.clean_word(target), target, "clean_word preserves balanced parentheses")
+  assert_equal(private.clean_word("(" .. target .. "),"), target, "clean_word removes only wrapper parentheses")
+end
+assert_equal(
+  private.clean_word("https://example.com/path)"),
+  "https://example.com/path",
+  "clean_word strips unmatched closing parenthesis"
+)
+
 assert_equal(private.clean_word("~/notes.txt..."), "~/notes.txt", "clean_word strips trailing punctuation")
 assert_equal(private.expand_home("~/notes.txt"), (os.getenv("HOME") or "") .. "/notes.txt", "expand_home expands tilde")
 assert_equal(private.expand_home("~"), os.getenv("HOME") or "", "expand_home expands bare tilde")
@@ -44,6 +58,20 @@ assert_equal(private.get_visual_selection(), "beta gamma", "get_visual_selection
 vim.api.nvim_buf_set_mark(0, "<", 2, 4, {})
 vim.api.nvim_buf_set_mark(0, ">", 1, 6, {})
 assert_equal(private.get_visual_selection(), "beta gamma", "get_visual_selection normalizes reversed marks")
+
+-- Visual marks use byte offsets at the start of each selected character.
+for _, ending in ipairs({ "é", "界", "😀" }) do
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "path/" .. ending, "next/" .. ending })
+  vim.api.nvim_buf_set_mark(0, "<", 1, 0, {})
+  vim.api.nvim_buf_set_mark(0, ">", 1, 5, {})
+  assert_equal(private.get_visual_selection(), "path/" .. ending, "visual selection preserves final " .. ending)
+  vim.api.nvim_buf_set_mark(0, ">", 2, 5, {})
+  assert_equal(
+    private.get_visual_selection(),
+    "path/" .. ending .. " next/" .. ending,
+    "multi-line visual selection preserves final " .. ending
+  )
+end
 
 assert_equal(
   private.build_open_command("xdg-open", "https://example.com"),
@@ -91,6 +119,17 @@ local detect_cases = {
     expected = { "cmd.exe", "/c", "start", "" },
   },
 }
+
+for _, release in ipairs({
+  "5.15.153.1-MICROSOFT-standard-WSL2",
+  "4.4.0-MiCrOsOfT",
+}) do
+  table.insert(detect_cases, {
+    name = "wsl release " .. release,
+    uname = { sysname = "Linux", release = release },
+    expected = "wslview",
+  })
+end
 
 local original_os_uname = uv.os_uname
 for _, case in ipairs(detect_cases) do

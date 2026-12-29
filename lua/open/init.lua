@@ -24,7 +24,7 @@ local function detect_opener()
     return "open"
   elseif sysname == "Linux" then
     -- Check for WSL
-    if uname.release and uname.release:match("[Mm]icrosoft") then
+    if uname.release and uname.release:lower():match("microsoft") then
       return "wslview"
     end
     return "xdg-open"
@@ -126,7 +126,8 @@ local function get_visual_selection()
       return ""
     end
     lines[1] = lines[1]:sub(start_col + 1)
-    lines[#lines] = lines[#lines]:sub(1, end_col + 1)
+    local final_character = vim.fn.strcharpart(lines[#lines]:sub(end_col + 1), 0, 1)
+    lines[#lines] = lines[#lines]:sub(1, end_col + #final_character)
     return table.concat(lines, " ")
   end
 
@@ -134,18 +135,32 @@ local function get_visual_selection()
   if not line then
     return ""
   end
-  return line:sub(start_col + 1, end_col + 1)
+  -- Marks point to the first byte; include the entire final UTF-8 character.
+  local final_character = vim.fn.strcharpart(line:sub(end_col + 1), 0, 1)
+  return line:sub(start_col + 1, end_col + #final_character)
 end
 
 --- Clean up surrounding punctuation from a word
 ---@param word string
 ---@return string
 local function clean_word(word)
-  -- Strip common surrounding characters like quotes, parens, brackets, commas
-  word = word:gsub("^[%[%]()<>\"',`]+", ""):gsub("[%[%]()<>\"',`]+$", "")
-
-  -- Strip trailing punctuation that's unlikely part of a URL/path
-  word = word:gsub("[%.;:]+$", "")
+  -- Strip leading wrappers, then trim trailing punctuation without removing
+  -- balanced parentheses that belong to a URL or filename.
+  word = word:gsub("^[%[%]()<>\"',`]+", "")
+  local _, opening = word:gsub("%(", "")
+  local _, closing = word:gsub("%)", "")
+  while #word > 0 do
+    local last = word:sub(-1)
+    if last == ")" then
+      if closing <= opening then
+        break
+      end
+      closing = closing - 1
+    elseif not last:match("[%[%](<>\"',`%.;:]") then
+      break
+    end
+    word = word:sub(1, -2)
+  end
 
   return word
 end
